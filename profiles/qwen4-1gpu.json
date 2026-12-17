@@ -1,0 +1,30 @@
+{
+ "exe": "@STRATA@/build-qwen4/strata",
+ "args": [
+  "--pack", "@MODEL@/pack-trunk40",
+  "--native", "@MODEL@/qwen4-35b-a3b-trunk40.gguf",
+  "--native-dense-gguf", "@MODEL@/qwen4-35b-a3b-trunk40.gguf",
+  "--ple-gguf", "@PLE_GGUF@",
+  "--ple-io", "ram",
+  "--expert-profile", "@MODEL@/expert-profile.bin",
+  "--expert-cache", "auto",
+  "--prefill", "8192",
+  "--max-context", "@CONTEXT@",
+  "--kv", "int8",
+  "--vram-reserve-mib", "@VRAM_RESERVE_MIB@",
+  "--mtp-draft-vocab", "@MODEL@/dflash2-pack/draft_vocab_full.bin",
+  "--kv-grow"
+ ],
+ "gpu": [0],
+ "env": {
+  "STRATA_NO_ARENA_THP": "1"
+ },
+ "tokenizer": "@MODEL@/pack-trunk40/tokenizer",
+ "user_args": ["--spec", "8", "--draft-conf", "0.35"],
+ "drafting": "dflash2",
+ "dflash2": {
+  "pack": "@MODEL@/dflash2-pack/qwen4-35b-a3b-dflash2-q8_0.pack",
+  "family": "qwen4",
+  "tap": "block-input"
+ }
+}

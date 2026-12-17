@@ -1,0 +1,22 @@
+diff --git a/src/core/conversation_snapshot.cpp b/src/core/conversation_snapshot.cpp
+index 20ec48b08..5b0d698b9 100644
+--- a/src/core/conversation_snapshot.cpp
++++ b/src/core/conversation_snapshot.cpp
+@@ -86,6 +86,17 @@ std::array<void*, 5> pools(const QsaState& st, bool resident = false) {
+ }
+ 
+ bool valid(const QsaState& st, const Layout& l, int64_t upto, std::string& error) {
++    // --kv-grow: a resident (mode 0) state's device arrays hold only the cells their pools have mapped; the addresses
++    // past them are unmapped.  After a K/V streaming switch (a short request after a long one) the live conversation
++    // can be longer than that, and its host view is gone (qsa_stream_end).  Parking it would read the unmapped
++    // addresses: the HIP copy then does a plain memcpy there and the engine dies with SIGSEGV (exit -11; core dumps of
++    // 2026-12-14: a 4 MiB copy starting at the first unmapped address after a run of mapped 2 MiB chunks).  Refuse
++    // here: the callers treat it as "this conversation cannot be copied" (parking is skipped).  INT64_MAX when no
++    // state is elastic, so nothing changes without --kv-grow.
++    if (st.kv_mode == 0 && l.cells > qsa_kv_elastic_cells()) {
++        error = "conversation snapshot: the K/V arrays hold fewer cells than this conversation (the elastic K/V was trimmed)";
++        return false;
++    }
+     if (upto < 0 || upto > st.max_cells || st.n_pages < 0 || l.cells / l.page_size > st.n_pages ||
+         st.kv_mode < 0 || st.kv_mode > 2 || st.n_slots <= 0 ||
+         (st.kv_mode == 0 && st.n_slots < st.n_pages) ||

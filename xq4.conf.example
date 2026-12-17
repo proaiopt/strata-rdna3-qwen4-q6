@@ -1,0 +1,45 @@
+# strata-qwen4-xtx - instellingen. Wordt bij de eerste installatie gekopieerd naar /etc/strata-qwen4-xtx/xq4.conf.
+# Qwen4-35B-A3B (UD-Q6_K_XL, Q8_0-engram) op EEN RX 7900 XTX (gfx1100) met de fork nicejunjie/Strata-rdna3, de 1-GPU-config van de fork
+# (docs/qwen4/strata-qwen4-best-1gpu.json). Shell-syntax. Alles hier heeft een werkende standaardwaarde.
+
+# --- waar alles staat ---------------------------------------------------------------------------------
+STRATA_DIR=/opt/ai/strata-qwen4          # clone van de fork + .venv + build-qwen4/
+DATA_DIR=/opt/ai/Strata-data             # modelbestanden komen in $DATA_DIR/qwen4-35b-a3b (UD-Q6_K_XL + Q8_0-engram: ~130 GB schijf voor alles, zie xq4-check)
+SERVICE_USER=strata                      # de engine draait als deze gebruiker (lid van render + video)
+
+# --- fork ---------------------------------------------------------------------------------------------
+FORK_URL=https://github.com/nicejunjie/Strata-rdna3.git
+FORK_REF=29ab4f2772a982ff7ddb0a3f7d676b9b38c89520   # een commit (gecontroleerd), of "main" om de nieuwste fork te volgen
+
+# --- model --------------------------------------------------------------------------------------------
+MODEL_REPO=unsloth/Qwen4-35B-A3B-GGUF
+MODEL_QUANT=UD-Q6_K_XL                  # hoofdmodel van unsloth/Qwen4-35B-A3B-GGUF
+ENGRAM_QUANT=Q8_0                       # de PLE-tabel uit engram/: Q8_0 (21,8 GB, de tabel die Unsloth bij Q6_K_XL levert) | BF16 (41 GB, geen gemeten winst) | Q5_1 (15,4 GB) | IQ4_NL (11,5 GB); alles gaat met --ple-io ram in RAM
+DRAFT_REPO=RadixArk/Qwen4-35B-A3B-Dflash2                      # DFlash2-drafter (speculatief decoderen)
+DRAFT_REVISION=e2d573467f835d61d460885e34eb2b0fdd52f187        # de revisie die upstream Strata vastpint
+
+# --- snelheid / context -------------------------------------------------------------------------------
+# Grootste venster in tokens (--max-context). 491520 = 480K: bewust onder ~500K (zie de laatste regel). De fork gebruikt voor 512K de waarde 532480.
+# Met --kv-grow (staat in het profiel) neemt de K/V pas VRAM voor de tokens die echt gebruikt worden: korte gesprekken houden alle
+# 10.240 experts in VRAM, het venster zelf kost dan niets. Boven ~64K staat de K/V in het RAM (fork: ~12 GiB piek bij 1M) en wordt per
+# laag naar de kaart gestreamd; decode wordt trager (fork 1 GPU, Engels: 225 tok/s bij 64K, 180 bij 1M). De fork maximum is 1048576.
+# Fork-README: op 1 kaart bij prompts boven ~500K meldde de kernel soms 'Bad page state' (onderzocht): dit venster blijft daarom onder die grens; 1048576 is het maximum van de fork.
+CONTEXT=491520
+VRAM_RESERVE_MIB=512
+
+# --- beelden ------------------------------------------------------------------------------------------
+# yes = mmproj-BF16.gguf (0,9 GB) downloaden, de beeldlezer bouwen en de server met beelden starten (OpenAI image_url, Anthropic image-blokken).
+# De lezer draait op de CPU en blijft in het RAM (~0,9 GB): geen VRAM, dus de expert-cache blijft even groot.
+# Laadt de service met beelden niet, dan start de installatie hem eenmalig zonder beelden en zegt dat. no = geen beelden.
+VISION=yes
+VISION_THREADS=auto                      # auto = aantal cores van de container, max 16
+VISION_MAX_TOKENS=300                    # grootste beeld in beeldtokens (upstream-waarde voor de CPU-lezer)
+
+# --- server -------------------------------------------------------------------------------------------
+HOST=0.0.0.0                             # headless LXC: bereikbaar vanaf het LAN
+PORT=8080
+API_KEY=                                 # leeg = geen sleutel
+MEMORY_LIMIT_MIB=auto                    # plafond voor de gesprekscache in een LXC: auto = MemTotal - 2 GiB | 0 = niet zetten
+
+# --- opruimen -----------------------------------------------------------------------------------------
+UPDATE_SMOKE_TIMEOUT=1800                # seconden die het model krijgt om te laden en "Paris" te antwoorden

@@ -1,0 +1,27 @@
+[Unit]
+Description=Strata (Qwen4-35B-A3B) op RX 7900 XTX - strata-qwen4-xtx
+After=network-online.target local-fs.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=strata
+Group=strata
+SupplementaryGroups=render video
+EnvironmentFile=/etc/strata-qwen4-xtx/runtime.env
+WorkingDirectory=/opt/ai/strata-qwen4
+ExecStart=/bin/sh -c 'exec "$STRATA_DIR/.venv/bin/python" "$STRATA_DIR/serve/server.py" --engine strata --config "$STRATA_CONFIG" --host "$STRATA_HOST" --port "$STRATA_PORT"'
+# de engine page-lockt tientallen GB voor de GPU
+LimitMEMLOCK=infinity
+LimitNOFILE=1048576
+# bij stoppen geeft de engine zijn gepinde RAM vrij: dat duurt langer dan 10 s
+TimeoutStopSec=120
+TimeoutStartSec=60
+KillSignal=SIGTERM
+Restart=on-failure
+RestartSec=15
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

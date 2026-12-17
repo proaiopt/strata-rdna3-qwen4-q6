@@ -1,0 +1,2 @@
+7db50583baa0cb355bcb156cd51651260c771546  Niko1221/Strata terminal/tools/vision + engine/{cmake/strata_symbols.cmake,include/strata/core/kpack_path.hpp,third_party/stb} (MIT; zie ../strata-tools/LICENSE en engine/third_party/stb/LICENSE)
+zonder de .py-testscripts; paden ongewijzigd zodat de relatieve includes kloppen.

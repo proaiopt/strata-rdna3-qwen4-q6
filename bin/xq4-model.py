@@ -15,6 +15,7 @@ Stappen (de werkwijze uit upstream docs/QWEN4_35B.md, §2-3, en de README van de
 De PLE-tabel (per_layer_token_embd.weight, bij Unsloth "engram") is het gekozen bestand uit engram/ (BF16, Q8_0, Q5_1 of IQ4_NL): dat is
 --ple-gguf. Schijf 2 van de quant (dezelfde tabel in de standaardprecisie van die quant) wordt niet gedownload en niet gebruikt.
 Wisselt de quant ten opzichte van een eerdere run (model.json), dan worden trunk, pack en profiel opnieuw gemaakt; de drafter blijft.
+Wisselt alleen de engram-precisie, dan wordt alleen de nieuwe engram gedownload (trunk en pack blijven) en worden de oude engram-bestanden verwijderd.
 """
 import argparse
 import hashlib
@@ -78,7 +79,7 @@ def download(hf, model, repo, filename, **kw):
 
 
 ENGRAM_CHOICES = ("BF16", "Q8_0", "Q5_1", "IQ4_NL")   # de bestanden in engram/ van unsloth/Qwen4-35B-A3B-GGUF
-ENGRAM_QUANT = "Q8_0"
+ENGRAM_QUANT = "BF16"
 
 
 def pick_engram(files, quant=ENGRAM_QUANT):
@@ -315,6 +316,13 @@ def main():
                                                    "draft_repo": a.draft_repo, "draft_revision": a.draft_revision,
                                                    "mmproj": str(mmproj) if mmproj else None}, indent=1) + "\n",
                                       encoding="utf-8")
+    # een andere engram-precisie dan eerder (bv. Q8_0 -> BF16): de oude bestanden worden niet meer gebruikt en nemen schijfruimte in
+    edir = model / "engram"
+    if edir.is_dir():
+        for f in sorted(edir.iterdir()):
+            if f.is_file() and a.engram_quant not in f.name and any(q in f.name for q in ENGRAM_CHOICES):
+                log(f"oude engram verwijderd: {f.name} ({f.stat().st_size / GiB:.1f} GiB)")
+                f.unlink()
     log("model klaar")
     return 0
 

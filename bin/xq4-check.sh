@@ -41,13 +41,13 @@ done
 say "geheugen"
 mt=$(awk '/MemTotal/{print int($2/1048576)}' /proc/meminfo)
 ok "MemTotal ${mt} GiB"
-# RAM-behoefte: de engram wordt met --ple-io ram vergrendeld (SSD blijft ongebruikt); daarbovenop komen de beeldlezer en het proces (~2 GiB),
-# de K/V boven ~64K (fork: ~12 GiB piek bij 1M, ~6 bij 480K), de gesprekscache (tot 8 GiB) en het RAM-"complement" van de experts die niet
-# meer in 24 GB VRAM passen (UD-Q6_K_XL: geschat 6-7 GiB). Ruwweg: engram + 2 + 6,5 + 6 + 8 = engram + 22,5 GiB in het slechtste geval,
-# plus ~8 GiB lucht voor kernel en paginacache. Schatting, geen meting.
-case "$ENGRAM_QUANT" in BF16) eg=39;; Q8_0) eg=21;; Q5_1) eg=15;; IQ4_NL) eg=11;; *) eg=21;; esac
-extra=30
-need_ram=$((eg + extra)); good_ram=$((need_ram + 16))
+# RAM-behoefte: de engram wordt met --ple-io ram vergrendeld (SSD blijft ongebruikt). Daarbovenop komt wat het proces nodig heeft:
+# gemeten op een 7900 XTX met UD-Q6_K_XL en de Q8_0-engram (20,1 GiB vergrendeld): service-piek 34,9 GiB na een meting tot 333K context,
+# dus ~15 GiB zonder engram (proces, beeldlezer, K/V, RAM-deel van de experts, bestandscache). Daar komt ~8 GiB bij voor de gesprekscache
+# (tot 8 GiB, niet gemeten). Minimum = engram + 24; aanbevolen = minimum + 8 lucht voor kernel en paginacache.
+case "$ENGRAM_QUANT" in BF16) eg=39;; Q8_0) eg=21;; Q5_1) eg=15;; IQ4_NL) eg=11;; *) eg=39;; esac
+extra=24
+need_ram=$((eg + extra)); good_ram=$((need_ram + 8))
 if [ "$mt" -lt "$need_ram" ]; then
   bad "minder dan $need_ram GiB RAM in de container (nu $mt): de $ENGRAM_QUANT-engram (~$eg GiB) wordt met --ple-io ram in RAM vergrendeld, zodat de SSD nooit belast wordt; daarbovenop komen proces + beeldlezer, de K/V (boven ~64K context), de gesprekscache (tot 8 GiB) en het RAM-complement van de experts die niet in het VRAM passen. Geef de LXC meer RAM (aanbevolen: $good_ram GiB of meer)"
 elif [ "$mt" -lt "$good_ram" ]; then
@@ -65,7 +65,7 @@ df -h "$DATA_DIR" | tail -1 | awk '{print "  ok  vrij: " $4 " van " $2}'
 avail=$(df -Pk "$DATA_DIR" | awk 'NR==2{print int($4/1048576)}')
 # fris: ROCm + build + OS ~25 GB, schijf 1 van de quant en de trunk-kopie daarvan (2 x), de engram, marge. Met model.json (al geïnstalleerd) alleen marge.
 case "$MODEL_QUANT" in *Q6_K_XL*) sh1=31;; *) sh1=36;; esac
-case "$ENGRAM_QUANT" in BF16) egd=41;; Q8_0) egd=22;; Q5_1) egd=16;; IQ4_NL) egd=12;; *) egd=22;; esac
+case "$ENGRAM_QUANT" in BF16) egd=41;; Q8_0) egd=22;; Q5_1) egd=16;; IQ4_NL) egd=12;; *) egd=41;; esac
 if [ -f "$MODEL_DIR/model.json" ]; then need=20; else need=$((25 + 2 * sh1 + egd + 10)); fi
 [ "${avail:-0}" -ge $need ] || bad "minder dan ~$need GB vrij op $DATA_DIR (nu ${avail:-?} GB): vergroot de rootfs van de container"
 

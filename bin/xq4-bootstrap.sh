@@ -94,7 +94,7 @@ if [ "$VISION" = yes ]; then
   else warn "beeldlezer bouwen mislukte: de service start zonder beelden (VISION=no kan ook in $XQ4_CONF)"; fi
 fi
 
-say "5/6 model $MODEL_REPO $MODEL_QUANT + $ENGRAM_QUANT-engram (de eerste keer 1-2 uur: ~52 GB download + omzetten)"
+say "5/6 model $MODEL_REPO $MODEL_QUANT + $ENGRAM_QUANT-engram (de eerste keer 1-2 uur: tot ~72 GB download + omzetten)"
 user_run "$STRATA_DIR/.venv/bin/python" "$XQ4_DIR/bin/xq4-model.py" --strata-dir "$STRATA_DIR" --model-dir "$MODEL_DIR" \
   --tools-dir "$XQ4_DIR/vendor/strata-tools" --repo "$MODEL_REPO" --quant "$MODEL_QUANT" --engram-quant "$ENGRAM_QUANT" \
   --draft-repo "$DRAFT_REPO" --draft-revision "$DRAFT_REVISION" --vision "$VISION" || die "model voorbereiden mislukte (log hierboven; opnieuw draaien gaat verder)"

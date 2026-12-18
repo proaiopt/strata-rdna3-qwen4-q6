@@ -36,7 +36,7 @@ echo "dev0: /dev/kfd,gid=44"
 for r in /dev/dri/renderD*; do [ -e "$r" ] && echo "dev1: $r,gid=44" && break; done
 echo "lxc.prlimit.memlock: unlimited"
 echo "swap: 0"
-echo "# memory: 73728   (UD-Q6_K_XL + Q8_0-engram: minimaal ~51 GiB, advies 72 GiB; laat de host >= 16 GiB over + ZFS ARC)"
+echo "# memory: 73728   (UD-Q6_K_XL + BF16-engram: minimaal ~63 GiB, advies 72 GiB; laat de host >= 16 GiB over + ZFS ARC)"
 if [ -n "$CT" ] && [ -f "/etc/pve/lxc/$CT.conf" ]; then
   say "huidige /etc/pve/lxc/$CT.conf"
   grep -E '^(cores|memory|swap|dev[0-9]|lxc\.|unprivileged|features)' "/etc/pve/lxc/$CT.conf" | sed 's/^/      /'

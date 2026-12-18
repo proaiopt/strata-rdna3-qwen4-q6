@@ -29,6 +29,9 @@ else okk "IOMMU uit (geen iommu-groepen)"; fi
 say "geheugen"
 okk "host RAM $(awk '/MemTotal/{print int($2/1048576)}' /proc/meminfo) GiB, vrij $(awk '/MemAvailable/{print int($2/1048576)}' /proc/meminfo) GiB"
 okk "THP: $(cat /sys/kernel/mm/transparent_hugepage/enabled); hugetlb 2M: $(cat /proc/sys/vm/nr_hugepages)"
+ca=$(cat /proc/sys/vm/compact_unevictable_allowed 2>/dev/null)
+[ "$ca" = 0 ] && okk "vm.compact_unevictable_allowed=0: de kernel verplaatst het vergrendelde expert-gebied niet" || \
+  wrn "vm.compact_unevictable_allowed=${ca:-?}: de kernel mag het vergrendelde expert-gebied verplaatsen; elke verplaatsing stopt alle GPU-queues 0,4-1,4 s (fork-docs AMD_HIP.md #22). Zet: echo 'vm.compact_unevictable_allowed = 0' > /etc/sysctl.d/60-strata-compaction.conf && sysctl --system"
 command -v zpool >/dev/null && { arc=$(awk '/^c_max/{print int($3/1073741824)}' /proc/spl/kstat/zfs/arcstats 2>/dev/null); okk "ZFS ARC max ${arc:-?} GiB (telt mee bij de host, niet bij de LXC)"; }
 
 say "voorgestelde regels voor /etc/pve/lxc/${CT:-<CTID>}.conf"

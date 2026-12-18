@@ -56,6 +56,9 @@ fi
 ml1=$(awk '/Max locked memory/{print $5}' /proc/1/limits 2>/dev/null)
 if [ "$ml1" = unlimited ]; then ok "memlock (container-init): unlimited"
 else bad "memlock van de container = ${ml1:-?}: zet op de Proxmox-host 'lxc.prlimit.memlock: unlimited' in /etc/pve/lxc/<CTID>.conf en herstart de container"; fi
+ca=$(cat /proc/sys/vm/compact_unevictable_allowed 2>/dev/null)
+if [ "$ca" = 0 ]; then ok "vm.compact_unevictable_allowed=0 (hostinstelling): het vergrendelde expert-gebied wordt niet verplaatst"
+elif [ -n "$ca" ]; then warn "vm.compact_unevictable_allowed=$ca (hostinstelling): de kernel mag het vergrendelde expert-gebied verplaatsen en elke verplaatsing stopt de GPU-queues 0,4-1,4 s; zet op de Proxmox-host: echo 'vm.compact_unevictable_allowed = 0' > /etc/sysctl.d/60-strata-compaction.conf && sysctl --system"; fi
 sw=$(awk '/SwapTotal/{print int($2/1048576)}' /proc/meminfo); [ "$sw" -eq 0 ] && ok "geen swap" || warn "swap ${sw} GiB: zet swap: 0 voor de LXC"
 
 say "opslag"

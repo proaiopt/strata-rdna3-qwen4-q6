@@ -9,7 +9,7 @@ SERVICE_USER=strata                      # de engine draait als deze gebruiker (
 
 # --- fork ---------------------------------------------------------------------------------------------
 FORK_URL=https://github.com/nicejunjie/Strata-rdna3.git
-FORK_REF=2a20cfc1ca856a84ae59b7518bda2fe9225d4b05   # een commit (gecontroleerd), of "main" om de nieuwste fork te volgen
+FORK_REF=8b67c0cdb718f0d827a9a1229facc1c2555873fd   # een commit (gecontroleerd), of "main" om de nieuwste fork te volgen
 
 # --- model --------------------------------------------------------------------------------------------
 MODEL_REPO=unsloth/Qwen4-35B-A3B-GGUF
